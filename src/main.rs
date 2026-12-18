@@ -1,11 +1,12 @@
-//! Standalone ConnectRPC binary for `suyori-plugin-storage-local`.
+//! Standalone Axum + ConnectRPC + HTTP `206` file server binary for `suyori-plugin-storage-local`.
 
 #![forbid(unsafe_code)]
 
 use std::net::SocketAddr;
 use std::process::ExitCode;
 
-use suyori_plugin_storage_local::{LocalStorageConfig, build_server};
+use suyori_plugin_sdk::bind_axum;
+use suyori_plugin_storage_local::{LocalStorageConfig, build_axum_router};
 
 const DEFAULT_LISTEN_ADDR: &str = "0.0.0.0:8081";
 
@@ -36,9 +37,9 @@ async fn run() -> Result<(), String> {
         .map_err(|err| format!("invalid SUYORI_LISTEN_ADDR `{raw_addr}`: {err}"))?;
 
     let config = LocalStorageConfig::from_env().map_err(|err| err.to_string())?;
+    let router = build_axum_router(config);
 
-    build_server(config)
-        .bind(addr)
+    bind_axum(addr, router)
         .await
         .map_err(|err| err.to_string())?
         .serve_until_signal()
